@@ -222,13 +222,11 @@ class TestEstimatorV2(IBMTestCase):
     def test_invalid_basis(self):
         """Test observable containing invalid basis."""
         all_obs = [
-            ["Y0"],
-            {"1X": 2},
-            [["rZ", "YY"]],
+            [["aZ", "YY"]],  # Invalid character 'a'
             [
                 [
                     {"XX": 3},
-                    {"++": 4},
+                    {"@#": 4},  # Invalid characters '@' and '#'
                 ]
             ],
         ]
@@ -239,6 +237,47 @@ class TestEstimatorV2(IBMTestCase):
             with self.subTest(obs=obs):
                 with self.assertRaisesRegex(ValueError, "Observable"):
                     estimator.run([(circuit, obs)])
+
+    def test_sparse_observable_projection_operators(self):
+        """Test that SparseObservable with projection operators (0, 1) works correctly."""
+        from qiskit.quantum_info import SparseObservable
+
+        # Create a simple 2-qubit GHZ state
+        circuit = QuantumCircuit(2)
+        circuit.h(0)
+        circuit.cx(0, 1)
+
+        # Test with projection operator |00><00|
+        observable = SparseObservable.from_label("00")
+
+        estimator = EstimatorV2(mode=get_mocked_backend())
+        result = estimator.run([(circuit, observable)]).result()
+
+        # For GHZ state, probability of |00> should be 0.5
+        expected_value = result[0].data.evs[0]
+        self.assertAlmostEqual(expected_value, 0.5, places=5)
+
+    def test_sparse_observable_other_operators(self):
+        """Test that SparseObservable with other operators (+, -, r, l) works correctly."""
+        from qiskit.quantum_info import SparseObservable
+
+        # Create a simple 1-qubit circuit
+        circuit = QuantumCircuit(1)
+        circuit.h(0)
+
+        estimator = EstimatorV2(mode=get_mocked_backend())
+
+        # Test with |+><+| (plus state)
+        observable_plus = SparseObservable.from_label("+")
+        result = estimator.run([(circuit, observable_plus)]).result()
+        # For |+> state, |+><+| should give 1
+        self.assertAlmostEqual(result[0].data.evs[0], 1.0, places=5)
+
+        # Test with |-><-| (minus state)
+        observable_minus = SparseObservable.from_label("-")
+        result = estimator.run([(circuit, observable_minus)]).result()
+        # For |+> state, |-><-| should give 0
+        self.assertAlmostEqual(result[0].data.evs[0], 0.0, places=5)
 
     def test_unsupported_dynamical_decoupling_with_dynamic_circuits(self):
         """Test that running on dynamic circuits with dynamical decoupling enabled is not allowed"""

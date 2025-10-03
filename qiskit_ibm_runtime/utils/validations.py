@@ -79,8 +79,13 @@ def validate_estimator_pubs(pubs: List[EstimatorPub]) -> None:
 
         for obs in np.array(pub.observables.ravel()):
             for pauli in obs:
-                if any(single_pauli not in ["I", "X", "Y", "Z"] for single_pauli in pauli):
-                    raise IBMInputValueError("Observables alphabet is limited to I, X, Y, Z")
+                if any(
+                    single_pauli not in ["I", "X", "Y", "Z", "0", "1", "+", "-", "r", "l"]
+                    for single_pauli in pauli
+                ):
+                    raise IBMInputValueError(
+                        "Observables alphabet is limited to I, X, Y, Z, 0, 1, +, -, r, l"
+                    )
 
 
 def validate_isa_circuits(circuits: Sequence[QuantumCircuit], target: Target) -> None:
